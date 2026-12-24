@@ -7,16 +7,17 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 
-# Tüm fiyatlar ve katsayılar ödev için örnek değerlerdir, piyasa verisi değildir.
-M2_FIYATI = {
-    "satilik": Decimal(os.environ.get("SATIS_M2", "40000")),  # TL / m²
-    "kiralik": Decimal(os.environ.get("KIRA_M2", "150")),     # TL / m² / ay
-}
+# Fiyatlar ödev için örnek değerlerdir, piyasa verisi değildir.
+# 5 yaşındaki 1+1 evin m² fiyatı: (satılık TL, aylık kira TL)
+# Örnek: Erenler'de 50 m² → 1.500.000 TL satılık, 13.000 TL kira.
 MAHALLELER = {
-    "erenler": ("Erenler", Decimal("0.85")),
-    "cumhuriyet": ("Cumhuriyet", Decimal("1.00")),
-    "dumlupinar": ("Dumlupınar", Decimal("1.35")),
+    "erenler": ("Erenler", 30000, 260),
+    "cumhuriyet": ("Cumhuriyet", 36000, 312),
+    "dumlupinar": ("Dumlupınar", 46500, 403),
 }
+ODALAR = {"1+1": 100, "2+1": 103, "3+1": 106, "4+1": 109}  # yüzde
+REFERANS_YAS = 5
+EN_BUYUK_YAS = 30
 EN_AZ = Decimal("10")
 EN_COK = Decimal("10000")
 
@@ -41,13 +42,9 @@ def metrekare_dogrula(deger):
     return sayi, None
 
 
-def yuvarla(tutar):
-    return int(tutar.quantize(Decimal("1"), ROUND_HALF_UP))
-
-
 @app.get("/")
 def anasayfa():
-    return render_template("index.html", mahalleler=MAHALLELER)
+    return render_template("index.html", mahalleler=MAHALLELER, odalar=ODALAR)
 
 
 @app.post("/api/hesapla")
@@ -56,29 +53,37 @@ def hesapla():
     if not isinstance(veri, dict):
         return jsonify(hata="Geçersiz istek."), 400
 
+    def reddet(mesaj, alan):
+        return jsonify(hata=mesaj, alan=alan), 400
+
     metrekare, hata = metrekare_dogrula(veri.get("metrekare"))
     if hata:
-        return jsonify(hata=hata, alan="metrekare"), 400
+        return reddet(hata, "metrekare")
     tur = str(veri.get("tur"))
-    if tur not in M2_FIYATI:
-        return jsonify(hata="Satılık veya kiralık seçin.", alan="tur"), 400
+    if tur not in ("satilik", "kiralik"):
+        return reddet("Satılık veya kiralık seçin.", "tur")
+    oda = str(veri.get("oda"))
+    if oda not in ODALAR:
+        return reddet("Oda sayısını seçin.", "oda")
     mahalle = str(veri.get("mahalle"))
     if mahalle not in MAHALLELER:
-        return jsonify(hata="Mahalle seçin.", alan="mahalle"), 400
+        return reddet("Mahalle seçin.", "mahalle")
     yas = str(veri.get("yas", "")).strip()
-    if not re.fullmatch(r"[0-9]{1,3}", yas) or int(yas) > 100:
-        return jsonify(hata="Bina yaşı 0 ile 100 arasında tam sayı olmalı.", alan="yas"), 400
+    if not re.fullmatch(r"[0-9]{1,3}", yas):
+        return reddet("Bina yaşını tam sayı olarak girin (0-30).", "yas")
+    if int(yas) > EN_BUYUK_YAS:
+        return reddet(
+            "30 yaşından büyük binalarda tahmin yapmıyoruz. Bu binalarda fiyatı "
+            "deprem dayanımı belirliyor, yerinde inceleme gerekiyor.", "yas")
 
-    ad, katsayi = MAHALLELER[mahalle]
-    indirim = min(int(yas), 30)  # her yıl %1, en fazla %30
-    temel = metrekare * M2_FIYATI[tur]
-    konumlu = temel * katsayi
-    fiyat = konumlu * (100 - indirim) / 100
-    # Döküm satırları toplandığında sonuç kuruşu kuruşuna tutsun.
-    t, k, f = yuvarla(temel), yuvarla(konumlu), yuvarla(fiyat)
+    _, satis, kira = MAHALLELER[mahalle]
+    m2_fiyati = satis if tur == "satilik" else kira
+    # Her yaş yaklaşık %1 düşürür; 5 yaşındaki ev referanstır.
+    fiyat = (metrekare * m2_fiyati * ODALAR[oda] * (100 - int(yas))
+             / (100 * (100 - REFERANS_YAS)))
     return jsonify(
-        tur=tur, metrekare=float(metrekare), mahalle=ad, yas=int(yas),
-        temel=t, mahalle_farki=k - t, yas_farki=f - k, fiyat=f,
+        tur=tur, metrekare=float(metrekare),
+        fiyat=int(fiyat.quantize(Decimal("1"), ROUND_HALF_UP)),
     )
 
 
