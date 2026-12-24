@@ -28,6 +28,14 @@
           <label><input type="radio" name="tur" value="kiralik"><span>Kiralık</span></label>
         </fieldset>
 
+        <fieldset class="oda-secimi">
+          <legend>Oda sayısı</legend>
+          <div class="secim">
+            {% for o in odalar %}<label><input type="radio" name="oda" value="{{ o }}"{% if o == "2+1" %} checked{% endif %}><span>{{ o }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
         <label for="metrekare">Evin büyüklüğü</label>
         <div class="girdi">
           <input id="metrekare" name="metrekare" inputmode="decimal" autocomplete="off"
@@ -58,11 +66,10 @@
         <p class="sonuc-baslik" id="sonuc-baslik">Tahmini satış fiyatı</p>
         <output id="fiyat" aria-hidden="true">—</output>
         <p id="okunan" class="gizli" aria-live="polite"></p>
-        <dl id="dokum"></dl>
       </div>
 
       <footer>
-        <p>Öğrenci projesidir. Fiyatlar ve mahalle katsayıları örnek değerlerdir, gerçek emlak değeri değildir.</p>
+        <p>Öğrenci projesidir. Fiyatlar ve mahalle farkları örnek değerlerdir, gerçek emlak değeri değildir.</p>
       </footer>
     </section>
 
