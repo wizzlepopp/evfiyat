@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Osman Onur Camcı Emlakçılık</title>
+  <meta name="description" content="Evinizin metrekaresini girin, tahmini fiyatını görün.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,750&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <section class="panel">
+      <p class="marka">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 3h22v22H3zM3 15h11M14 3v7M14 15v10" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+        Osman Onur Camcı Emlakçılık
+      </p>
+
+      <h1>Eviniz kaç lira eder?</h1>
+      <p class="giris">Afyonkarahisar'daki eviniz için satış fiyatını veya aylık kirayı hesaplayın.</p>
+
+      <form id="form" novalidate>
+        <fieldset class="secim">
+          <legend class="gizli">İşlem türü</legend>
+          <label><input type="radio" name="tur" value="satilik" checked><span>Satılık</span></label>
+          <label><input type="radio" name="tur" value="kiralik"><span>Kiralık</span></label>
+        </fieldset>
+
+        <fieldset class="oda-secimi">
+          <legend>Oda sayısı</legend>
+          <div class="secim">
+            {% for o in odalar %}<label><input type="radio" name="oda" value="{{ o }}"{% if o == "2+1" %} checked{% endif %}><span>{{ o }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <label for="metrekare">Evin büyüklüğü</label>
+        <div class="girdi">
+          <input id="metrekare" name="metrekare" inputmode="decimal" autocomplete="off"
+                 placeholder="120" maxlength="12" aria-describedby="hata">
+          <span aria-hidden="true">m²</span>
+        </div>
+
+        <div class="ikili">
+          <div>
+            <label for="mahalle">Mahalle</label>
+            <select id="mahalle" name="mahalle">
+              <option value="">Seçin</option>
+              {% for kod, bilgi in mahalleler.items() %}<option value="{{ kod }}">{{ bilgi[0] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="yas">Bina yaşı</label>
+            <input id="yas" name="yas" inputmode="numeric" autocomplete="off" placeholder="5" maxlength="3">
+          </div>
+        </div>
+
+        <p id="hata" class="hata" role="alert"></p>
+        <button type="submit">Hesapla</button>
+      </form>
+
+      <div class="sonuc">
+        <p class="sonuc-baslik" id="sonuc-baslik">Tahmini satış fiyatı</p>
+        <output id="fiyat" aria-hidden="true">—</output>
+        <p id="okunan" class="gizli" aria-live="polite"></p>
+      </div>
+
+      <footer>
+        <p>Öğrenci projesidir. Fiyatlar ve mahalle farkları örnek değerlerdir, gerçek emlak değeri değildir.</p>
+      </footer>
+    </section>
+
+    <section class="pafta" aria-label="Ölçekli kat planı">
+      <svg id="plan" viewBox="0 0 600 600" role="img" aria-labelledby="plan-baslik">
+        <title id="plan-baslik">Girilen metrekareye göre ölçeklenen örnek kat planı</title>
+        <defs>
+          <pattern id="kare" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M30 0H0V30" class="izgara"/>
+          </pattern>
+        </defs>
+        <rect x="-600" y="-600" width="1800" height="1800" fill="url(#kare)"/>
+        <g id="cizim"></g>
+      </svg>
+      <p class="olcek">Örnek plan, en-boy oranı 4:3</p>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
