@@ -18,6 +18,8 @@ MAHALLELER = {
 ODALAR = {"1+1": 100, "2+1": 103, "3+1": 106, "4+1": 109}  # yüzde
 REFERANS_YAS = 5
 EN_BUYUK_YAS = 30
+KUCUK_EV = 40  # m²; bunun altında fiyat çok yavaş düşer
+YUVARLAMA = {"satilik": 50000, "kiralik": 500}  # TL
 EN_AZ = Decimal("10")
 EN_COK = Decimal("10000")
 
@@ -79,11 +81,17 @@ def hesapla():
     _, satis, kira = MAHALLELER[mahalle]
     m2_fiyati = satis if tur == "satilik" else kira
     # Her yaş yaklaşık %1 düşürür; 5 yaşındaki ev referanstır.
-    fiyat = (metrekare * m2_fiyati * ODALAR[oda] * (100 - int(yas))
+    # 40 m² altında eksilen her metrekarenin yalnızca beşte biri düşülür.
+    alan = metrekare
+    if alan < KUCUK_EV:
+        alan = KUCUK_EV - (KUCUK_EV - alan) / 5
+    fiyat = (alan * m2_fiyati * ODALAR[oda] * (100 - int(yas))
              / (100 * (100 - REFERANS_YAS)))
+    adim = YUVARLAMA[tur]
+    yuvarlak = int((fiyat / adim).quantize(Decimal("1"), ROUND_HALF_UP)) * adim
     return jsonify(
         tur=tur, metrekare=float(metrekare),
-        fiyat=int(fiyat.quantize(Decimal("1"), ROUND_HALF_UP)),
+        fiyat=yuvarlak,
     )
 
 
